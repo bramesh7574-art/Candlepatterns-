@@ -1,0 +1,432 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidHandle(handle) {
+      return handle is string && handle.size() >= 2 && handle.size() <= 32 && handle.matches('^[a-zA-Z0-9._\\-]+$');
+    }
+
+    function isValidColor(color) {
+      return color is string && color.size() == 7 && color.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.size() >= 3 && email.size() <= 254 && email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    function isValidStringList(listVal, maxLen) {
+      return listVal is list
+        && listVal.size() <= maxLen
+        && (listVal.size() == 0 || listVal[0] is string);
+    }
+
+    function isValidTraderProfile(data) {
+      return data.keys().hasAll(['uid', 'handle', 'avatarColor', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'handle', 'avatarColor', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && isValidHandle(data.handle)
+        && isValidColor(data.avatarColor)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHandleClaim(data) {
+      return data.keys().hasAll(['uid', 'handle', 'avatarColor', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'handle', 'avatarColor', 'createdAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && isValidHandle(data.handle)
+        && isValidColor(data.avatarColor)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPrivateAccount(data) {
+      return data.keys().hasAll([
+          'uid',
+          'email',
+          'hideEmailInChat',
+          'ephemeralMediaHours',
+          'completedSteps',
+          'savedToolIds',
+          'notes',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'email',
+          'hideEmailInChat',
+          'ephemeralMediaHours',
+          'completedSteps',
+          'savedToolIds',
+          'notes',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && isValidEmail(data.email)
+        && data.email == request.auth.token.email
+        && data.hideEmailInChat is bool
+        && data.ephemeralMediaHours is number
+        && data.ephemeralMediaHours >= 0
+        && data.ephemeralMediaHours <= 168
+        && isValidStringList(data.completedSteps, 25)
+        && isValidStringList(data.savedToolIds, 25)
+        && data.notes is string
+        && data.notes.size() <= 4000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChannel(data) {
+      return data.keys().hasAll(['id', 'name', 'topic', 'visibility', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'topic', 'visibility', 'createdBy', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id.size() >= 2
+        && data.id.size() <= 64
+        && data.name is string
+        && data.name.size() >= 2
+        && data.name.size() <= 60
+        && data.topic is string
+        && data.topic.size() <= 180
+        && data.visibility == 'public'
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChannelMember(data) {
+      return data.keys().hasAll(['uid', 'handle', 'role', 'joinedAt'])
+        && data.keys().hasOnly(['uid', 'handle', 'role', 'joinedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && isValidHandle(data.handle)
+        && data.role in ['member', 'owner']
+        && data.joinedAt is timestamp;
+    }
+
+    function isValidChatMessage(data, expectedRoomId) {
+      return data.keys().hasAll([
+          'id',
+          'roomId',
+          'senderId',
+          'senderHandle',
+          'senderColor',
+          'text',
+          'mediaType',
+          'mediaId',
+          'mediaMime',
+          'mediaName',
+          'mediaSize',
+          'expiresAtMs',
+          'tradingViewSymbol',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'roomId',
+          'senderId',
+          'senderHandle',
+          'senderColor',
+          'text',
+          'mediaType',
+          'mediaId',
+          'mediaMime',
+          'mediaName',
+          'mediaSize',
+          'expiresAtMs',
+          'tradingViewSymbol',
+          'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.id.size() <= 64
+        && isValidId(data.roomId)
+        && data.roomId == expectedRoomId
+        && isValidId(data.senderId)
+        && data.senderId == request.auth.uid
+        && isValidHandle(data.senderHandle)
+        && isValidColor(data.senderColor)
+        && data.text is string
+        && data.text.size() <= 2000
+        && data.mediaType in ['none', 'image', 'video']
+        && data.mediaId is string
+        && data.mediaId.size() <= 128
+        && data.mediaMime is string
+        && data.mediaMime.size() <= 64
+        && data.mediaName is string
+        && data.mediaName.size() <= 120
+        && data.mediaSize is number
+        && data.mediaSize >= 0
+        && data.mediaSize <= 26214400
+        && (
+          (data.mediaType == 'none' && data.mediaId == '' && data.mediaSize == 0)
+          || (data.mediaType in ['image', 'video'] && data.mediaId.size() >= 8 && data.mediaId.matches('^[a-zA-Z0-9_\\-]+$'))
+        )
+        && data.expiresAtMs is number
+        && data.expiresAtMs >= 0
+        && data.tradingViewSymbol is string
+        && data.tradingViewSymbol.size() <= 40
+        && (data.text.size() > 0 || data.mediaType != 'none')
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDirectChat(data, chatId) {
+      return data.keys().hasAll(['id', 'participantIds', 'participantHandles', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'participantIds', 'participantHandles', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == chatId
+        && data.participantIds is list
+        && data.participantIds.size() == 2
+        && data.participantIds[0] is string
+        && data.participantIds[1] is string
+        && data.participantIds[0] != data.participantIds[1]
+        && request.auth.uid in data.participantIds
+        && data.participantHandles is list
+        && data.participantHandles.size() == 2
+        && isValidHandle(data.participantHandles[0])
+        && isValidHandle(data.participantHandles[1])
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isChannelMember(channelId) {
+      return exists(/databases/$(database)/documents/channels/$(channelId)/members/$(request.auth.uid));
+    }
+
+    function isDirectParticipant(chatId) {
+      return request.auth.uid in get(/databases/$(database)/documents/directChats/$(chatId)).data.participantIds;
+    }
+
+    // 1. Public handle-only profiles (NO email or phone PII)
+    match /users/{userId} {
+      allow get: if isVerified() && isValidId(userId);
+      allow list: if isVerified() && resource.data.uid == request.auth.uid;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidTraderProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidTraderProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['handle', 'avatarColor', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // 2. Owner-only private account data (email, roadmap completion, notes)
+      match /private/{docId} {
+        allow get: if isOwner(userId) && isValidId(userId) && docId == 'account';
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && docId == 'account'
+          && isValidPrivateAccount(incoming())
+          && incoming().updatedAt == request.time;
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && docId == 'account'
+          && isValidPrivateAccount(incoming())
+          && incoming().uid == existing().uid
+          && incoming().email == existing().email
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'hideEmailInChat',
+            'ephemeralMediaHours',
+            'completedSteps',
+            'savedToolIds',
+            'notes',
+            'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && docId == 'account';
+      }
+    }
+
+    // 3. Exact-handle lookup records (no listing allowed)
+    match /handles/{handleId} {
+      allow get: if isVerified() && handleId.size() >= 2 && handleId.size() <= 32 && handleId.matches('^[a-z0-9._\\-]+$');
+      allow list: if false;
+
+      allow create: if isVerified()
+        && handleId.size() >= 2
+        && handleId.size() <= 32
+        && handleId.matches('^[a-z0-9._\\-]+$')
+        && isValidHandleClaim(incoming())
+        && incoming().handle.lower() == handleId
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isVerified()
+        && handleId.size() >= 2
+        && handleId.size() <= 32
+        && existing().uid == request.auth.uid;
+    }
+
+    // 4. Study rooms (channels)
+    match /channels/{channelId} {
+      allow get: if isVerified() && isValidId(channelId);
+      allow list: if isVerified() && resource.data.visibility == 'public';
+
+      allow create: if isVerified()
+        && isValidId(channelId)
+        && isValidChannel(incoming())
+        && incoming().id == channelId
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(channelId)
+        && isValidChannel(incoming())
+        && existing().createdBy == request.auth.uid
+        && incoming().id == existing().id
+        && incoming().createdBy == existing().createdBy
+        && incoming().visibility == existing().visibility
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'topic', 'updatedAt']);
+
+      allow delete: if false;
+
+      // 4a. Channel membership (Master Gate source of truth)
+      match /members/{memberUid} {
+        allow get: if isVerified() && isValidId(channelId) && isValidId(memberUid)
+          && (memberUid == request.auth.uid || isChannelMember(channelId));
+        allow list: if isVerified() && resource.data.uid == request.auth.uid;
+
+        allow create: if isVerified()
+          && isValidId(channelId)
+          && isValidId(memberUid)
+          && memberUid == request.auth.uid
+          && isValidChannelMember(incoming())
+          && incoming().joinedAt == request.time
+          && exists(/databases/$(database)/documents/channels/$(channelId))
+          && (
+            incoming().role == 'member'
+            || (
+              incoming().role == 'owner'
+              && get(/databases/$(database)/documents/channels/$(channelId)).data.createdBy == request.auth.uid
+            )
+          );
+
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(channelId) && memberUid == request.auth.uid;
+      }
+
+      // 4b. Channel messages (strictly gated on parent channel + membership)
+      match /messages/{messageId} {
+        allow get: if isVerified() && isValidId(channelId) && isValidId(messageId)
+          && exists(/databases/$(database)/documents/channels/$(channelId))
+          && isChannelMember(channelId);
+
+        allow list: if isVerified()
+          && resource.data.roomId == channelId
+          && isChannelMember(channelId);
+
+        allow create: if isVerified()
+          && isValidId(channelId)
+          && isValidId(messageId)
+          && isValidChatMessage(incoming(), channelId)
+          && incoming().id == messageId
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/channels/$(channelId))
+          && isChannelMember(channelId);
+
+        allow update: if false;
+
+        allow delete: if isVerified()
+          && isValidId(channelId)
+          && isValidId(messageId)
+          && existing().senderId == request.auth.uid
+          && isChannelMember(channelId);
+      }
+    }
+
+    // 5. Private 1-on-1 Direct Chats
+    match /directChats/{chatId} {
+      allow get: if isVerified() && isValidId(chatId)
+        && request.auth.uid in existing().participantIds;
+
+      allow list: if isVerified()
+        && request.auth.uid in resource.data.participantIds;
+
+      allow create: if isVerified()
+        && isValidId(chatId)
+        && isValidDirectChat(incoming(), chatId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(chatId)
+        && isValidDirectChat(incoming(), chatId)
+        && request.auth.uid in existing().participantIds
+        && incoming().id == existing().id
+        && incoming().participantIds == existing().participantIds
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['updatedAt']);
+
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow get: if isVerified() && isValidId(chatId) && isValidId(messageId)
+          && isDirectParticipant(chatId);
+
+        allow list: if isVerified()
+          && resource.data.roomId == chatId
+          && isDirectParticipant(chatId);
+
+        allow create: if isVerified()
+          && isValidId(chatId)
+          && isValidId(messageId)
+          && isValidChatMessage(incoming(), chatId)
+          && incoming().id == messageId
+          && incoming().createdAt == request.time
+          && isDirectParticipant(chatId);
+
+        allow update: if false;
+
+        allow delete: if isVerified()
+          && isValidId(chatId)
+          && isValidId(messageId)
+          && existing().senderId == request.auth.uid
+          && isDirectParticipant(chatId);
+      }
+    }
+  }
+}

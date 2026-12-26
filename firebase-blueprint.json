@@ -1,0 +1,339 @@
+{
+  "entities": {
+    "TraderProfile": {
+      "title": "TraderProfile",
+      "description": "Public privacy-first trader handle profile containing zero email or phone PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "handle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9._\\-]+$"
+        },
+        "avatarColor": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "handle", "avatarColor", "createdAt", "updatedAt"]
+    },
+    "PrivateAccount": {
+      "title": "PrivateAccount",
+      "description": "Owner-only email account settings, roadmap completion state, saved tools, and private study notes.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "hideEmailInChat": {
+          "type": "boolean"
+        },
+        "ephemeralMediaHours": {
+          "type": "number"
+        },
+        "completedSteps": {
+          "type": "array",
+          "description": "Bounded list of completed roadmap step IDs (max 25)."
+        },
+        "savedToolIds": {
+          "type": "array",
+          "description": "Bounded list of bookmarked TradingView tool IDs (max 25)."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "hideEmailInChat",
+        "ephemeralMediaHours",
+        "completedSteps",
+        "savedToolIds",
+        "notes",
+        "updatedAt"
+      ]
+    },
+    "Channel": {
+      "title": "Channel",
+      "description": "Trading study room metadata.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "topic": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name", "topic", "visibility", "createdBy", "createdAt", "updatedAt"]
+    },
+    "ChannelMember": {
+      "title": "ChannelMember",
+      "description": "Membership record gating access to channel messages.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "handle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9._\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["member", "owner"]
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "handle", "role", "joinedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Privacy-first study room or direct chat message supporting optional photo or video references stored outside Firestore.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "roomId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderHandle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9._\\-]+$"
+        },
+        "senderColor": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["none", "image", "video"]
+        },
+        "mediaId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "mediaMime": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "mediaName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "mediaSize": {
+          "type": "number"
+        },
+        "expiresAtMs": {
+          "type": "number"
+        },
+        "tradingViewSymbol": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "roomId",
+        "senderId",
+        "senderHandle",
+        "senderColor",
+        "text",
+        "mediaType",
+        "mediaId",
+        "mediaMime",
+        "mediaName",
+        "mediaSize",
+        "expiresAtMs",
+        "tradingViewSymbol",
+        "createdAt"
+      ]
+    },
+    "DirectChat": {
+      "title": "DirectChat",
+      "description": "Private 1-on-1 study thread between two verified traders using handles only.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "participantIds": {
+          "type": "array",
+          "description": "Exactly 2 participant UIDs."
+        },
+        "participantHandles": {
+          "type": "array",
+          "description": "Exactly 2 participant handles."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "participantIds", "participantHandles", "createdAt", "updatedAt"]
+    },
+    "HandleClaim": {
+      "title": "HandleClaim",
+      "description": "Exact-handle lookup mapping lowercase trader handle to UID without exposing email or phone PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "handle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9._\\-]+$"
+        },
+        "avatarColor": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "handle", "avatarColor", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "TraderProfile" },
+      "description": "Public handle-only trader profiles (no email or phone PII)."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "PrivateAccount" },
+      "description": "Owner-only email, roadmap progress, saved TradingView tools, and personal notes."
+    },
+    "/handles/{handleId}": {
+      "schema": { "$ref": "HandleClaim" },
+      "description": "Exact-match handle lookup for starting private 1-on-1 chats without listing user directories."
+    },
+    "/channels/{channelId}": {
+      "schema": { "$ref": "Channel" },
+      "description": "Study chat rooms."
+    },
+    "/channels/{channelId}/members/{userId}": {
+      "schema": { "$ref": "ChannelMember" },
+      "description": "Channel membership subcollection enforcing Master Gate access control."
+    },
+    "/channels/{channelId}/messages/{messageId}": {
+      "schema": { "$ref": "ChatMessage" },
+      "description": "Channel chat messages with optional photo/video UUID pointers."
+    },
+    "/directChats/{chatId}": {
+      "schema": { "$ref": "DirectChat" },
+      "description": "Private 1-on-1 chats between two traders."
+    },
+    "/directChats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "ChatMessage" },
+      "description": "Private 1-on-1 messages with optional photo/video UUID pointers."
+    }
+  }
+}
